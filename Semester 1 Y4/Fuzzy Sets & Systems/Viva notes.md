@@ -61,9 +61,37 @@ MAMADANI INFERENCE for LINGUISTIC CONSEQUENTS
 - We chose from a number of defuzzification methods, which we can see when we execute case 1
 	- We implemented height, bisector defuzzification, and mean of maxima, on top of centroid
 - Whilst we did implement these, none of them are used for anything other than comparing against the centroid method; we opted to choose the centroid method and extend the outer terms of the output variable such that the centroid could span the whole domain for a few reasons:
-	- 
+	- It is the standard choice for mamdani systems, and it is notably a 'stable' method of defuzzification, in that slight changes to the firing strengths/output set result in slight changes to the centroid; the same cannot be said for MoM
+		- E.g., vary from 40.49 to 40.51, because the emergency portion of the output set has a core with maximal membership, averaging it yields 100 for 40.51, vs 0 for 40.49, showing how sensitive it is
+	- In terms of bisector, it jumps also in similar cases on the threshold of being an emergency vs non-urgent, as there is 'space' in the output set, such that the area, when divided, may mandata   massive jump whereas the centroid slides smoothly with such changes.
+	- Height (generally) Estimate output by taking weighted average of representative values from individual rule contributions, cheap cause no aggregation required for rule based variant, but this method actively ignores the shape of the output sets, and is indeed an estimation.
+		- Note we have an alternative implementation for height gleaned from juzzy that aggregates the firing strengths of ALL the rules that conclude the urgency terms, and then calls height, instead of doing this repeatedly, to avoid bias from the rulebase/density of emergency terms in the rulebase affecting the result.
 
 
 ### Fuzzification choice
+- Already discussed choice of trapezoidal membership functions
+- Case 2: chose subsethood, over sup-min because we wanted to consider the entire input interval.
+- What we mean is that, for case 2, because we system remains the same beyond fuzzification, we need one concrete membership value for each respective input term.
+- The obvious standard choices are the aforementioned sup-min and subsethood; sup-min takes the maximal observed membership value for a given interval and uses that as the firing strength for a given term. It is not considerate of all information, and actively ignores noise. 
+	- Beyond this, we found that it skewed output sets toward weaker output terms. 
+	- This is primarily due to the fact that it gives weight to values that would mostly be ignored by averaging, by taking the max, and so where the decision is already clear, it drags down said clear decisions. This goes in all directions and is not restricted to say, just emergency terms. 
+- We wanted something that was considerate of the entire input interval as speaking practically, we are not sure which element of the epistemic crisp set is 'correct', and thus they are all treated equally. This also makes the output set move smoothly as intervals widen and change, leading to a more predictable system.
 
 ### Comparison with synthetic patients breakdown
+- In the report, we generated 3000 synthetic patients.
+- Each patient's case 1 referral decision was the baseline, and we compared case 2 and its different fuzzification methods.
+- Note that the age was fixed: headache width was either 2 or 3, and temperature was random each time with an interval +/- 0.5 (ish, because the start point can be -0.5 to x) defined around the random temperature, same as for headache.
+	- **Midpoint**
+		- Performs similarly to subsethood. Averaging a membership function is equivalent to taking the midpoint membership where said function is linear across the input interval i.e., is just the core and has no slope.
+	- **Subsethood**
+		- See above
+	- **Sup-min**
+		- Misses many more referrals than the above 2 methods, with similar number of false alarms
+		- The reason being is its amplification of weaker terms, and the density of emergency terms, often pulling urgency below the referral threshold
+- **Band**
+	- Should be noted that the **band** which executes the permutations of given input intervals i.e., the ones we supply under case 1, thus giving a range of centroid values, where if any centroid value exceeds the referral threshold, we say that the decision is unclear, as that permutation may indeed be the correct reading, and we suggest retaking the reading.
+	- This is specific to case 2, naturally.
+	- This caught every missed referral, however this would not generalise for extremely wide intervals say 1 degree and 4 for headache width, and unknown age, as we only take 12 x 12 x 12 samples due to computational limits.
+- **Unclear**
+	- Should note that in the table the flagged unclear portion is always the subsethood decision; we only ever refer based on that decision for the stated reasons prior, and so we show its value in the output, but it is not used for referral.
+	- Sup min had 207 missed referrals, with the band catching the 89 that subsethood ALSO missed.
