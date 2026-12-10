@@ -59,6 +59,9 @@ MAMADANI INFERENCE for LINGUISTIC CONSEQUENTS
 
 #### Defuzzification choice
 - We chose from a number of defuzzification methods, which we can see when we execute case 1
+	- We implemented height, bisector defuzzification, and mean of maxima, on top of centroid
+- Whilst we did implement these, none of them are used for anything other than comparing against the centroid method; we opted to choose the centroid method and extend the outer terms of the output variable such that the centroid could span the whole domain for a few reasons:
+	- 
 
 
 ### Fuzzification choice
