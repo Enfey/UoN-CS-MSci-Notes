@@ -246,10 +246,27 @@ $$A[k] \leq A[2k+2]$$
 
 
 ### Order property in Heaps and BSTs
+- The heap property is said to be **local**
+	- Given an arbitrary node $n$.
+		- Its ancestors are smaller
+		- Its descendants are larger
+		- Relationship to any other key, or any general statement is indeterminate.
+		- The ordering is vertical, every node on the direct path above $n$ is smaller, and every node on the direct path below i.e., dominates $n$ is larger, with no relationship between left and right subtrees.
+		- An inorder traversal would be arbitrary. 
+- In contrast, the BST property is said to be **global**
+	- For an arbitrary node $n$
+		- Keys that come before *inorder traversal* are all smaller
+			- Every single key for a node $n$ in $n$'s left subtree is smaller than it, and likewise for the right subtree.
+		- Keys that come after inorder traversal are larger
+		- This holds for the entire tree, with horizontal ordering
+![](Pasted%20image%2020261220013150.png)
 
 
 
+### Complexity Overview
+![](Pasted%20image%2020261220013700.png)
+- 
 
-
+## Stabbing & Windowing Queries, Interval Trees
 
 
