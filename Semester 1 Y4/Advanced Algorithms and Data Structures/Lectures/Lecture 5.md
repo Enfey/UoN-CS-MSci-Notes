@@ -265,8 +265,96 @@ $$A[k] \leq A[2k+2]$$
 
 ### Complexity Overview
 ![](Pasted%20image%2020261220013700.png)
-- 
+- **Insert** (worst)
+	- Both maintain $\Theta(log \ n)$ for the worst case
+	- In a BBST this would be comparisons equivalent to $h$ and left or right traversal depending on the outcome of said comparison, arriving at the leaves, with a rebalance if necessary.
+	- In a Heap, this is equivalent to an insertion at the leaves and inserting upwards/bubbling up to restore the heap property, reaching the root. 
+- **Insert** (avg)
+	- A balanced BST on the avg case still must find the appropriate position in the globally ordered tree whose elements at level $j$ are $2^j$; we must compare against more elements to reach where it is likely, assuming uniformly distributed keys, than a binary heap, as the keys are concentrated near the bottom of the tree. 
+	- A min-heap maintains $\Theta(1)$, assuming randomly distributed keys as there is already a 50% chance of being in the correct position (no ordering imposed on leaves), with 50% chance again at next level, the probability. Amortised yields this complexity.
+- **Search**(worst)
+	- BBST - there is ordering with respect to subtrees, and this is global, meaning each comparison effectively halves the search space, yielding $\Theta (log n)$ 
+	- Min-heap - says nothing about which path to take to find $n$ as it is ordered vertically; we only know that descendants are greater than ancestors, and assuming uniform key distribution, it is likely our key is toward the bottom of the tree.
+- **Min/Max**(worst)
+	- BBST - Without augmentation, this is $\Theta(log \ n)$ as the min/max will always be the leftmost/rightmost node of the leftmost/rightmost subtree. 
+		- With augmentation we have $\Theta(1)$ as we simply maintain a pointer to the relevant min/max element and update it on insertion/deletion. 
+	- Min-heap/max-heap - a heap always has its minimum or maximum at the root, and is always $A[0]$ giving $\Theta(1)$.
+		- Given the above augmentation, there is no asymptotic advantage of a heap. The benefit is mostly in insertion.
+- **Extract** (worst)
+	- BBST - Assuming augmentation, we have the pointer for the BST, but need to repair the tree's balance and update the pointer. The tree balance is $\Theta (log \ n)$ in the worst case.
+	- Min-heap - $A[0]$, then move the final element into the root, delete the final array element, and perform $sift-down$, which in the worst case takes the root back down a leaf node, which is proportional to the tree height giving $\Theta (log n)$ 
+- **Merge** (worst)
+	- BBST - traverse the two trees, combine their elements, construct a new balanced BST. Take $A$ and $B$, containing $n$ and $m$ elements. We traverse each in-order giving $O(n + m)$, and then merge giving $O(n+m)$ (two pointers), then construct a BST given the array, also giving $O(n+m)$ and as such is linear $\Theta (n)$.
+	- Min-heap - concat the underlaying arrays and perform heapify. Via the heapify complexity discussed prior, we have $\Theta (n)$
+Benefit in insertion, loses on search, equal on min/max funnily enough w/augmentation. There is better caching due to the array representation i.e., 50% of the nodes are stored flat next to one another, and so can all be grabbed in one cache line. Not to say you can't implement a BST via an array, but maintaining the array representation under arbitrary insertions and deletions is more difficult than it is with heaps as the completeness invariant mandate exactly that insertions/deletions occur from specific portions of the heap (root and leaves).
 
 ## Stabbing & Windowing Queries, Interval Trees
+### Dealing with intervasls
+- An interval is a range of values denoted by two endpoints $$ I = [l, r]$$
+- E.g., a booking from 10:00 to 11:00 is an interval, and a point is simply a discrete value within that interval
+	- E.g., given timestamped events report those between 10-11am (i.e., identify and report the discretised instances of said events)
+- There are two independent questions:
+	1. Are we storing points or intervals?
+		NOTE: the *plural.*
+	2. Are we querying with a point or an interval?
+- This gives $2^2 = 4$ possibilities:
+	- Store *points* $P$
+		- Point query $q$
+			- **Point search**
+			- Report whether $q \in P$
+		- Interval query $Q$
+			- **Windowing query**
+			- Report $\{p \in P \ \vert \ p \in Q\}$
+			- Identify which points in $P$ appear in interval $Q$
+	- Store *intervals* $\mathcal{I}$
+		- Point query $q$
+			- **Stabbing query**
+			- Report $\{I \in \mathcal{I} \ \vert \ q \in I\}$ 
+			- Identify whether point $I$ appears in any of the interval's denoted $I$
+		- Interval query $Q$
+			- **Overlaps**
+			- Report $\{I \in \mathcal{I} \ \vert \ I \cap Q \neq 0\}$
+			- Identify whether there is overlap between input interval $Q$ and any interval $I \in \mathcal{I}$ 
+- We are already familiar with point queries e.g., BST searching = $q \in P$, linear searching array etc.
 
+### Windowing queries
+- For windowing queries, we wish to determine whether which points in $P$ (stored) appear in the input intervals, i.e., the windows.
+- We seek to find every point within the interval that is also within $P$.
+- A natural option is to to store $P$ in a BBST, and use a ***pruned traversal.***
+	- Consider a node with key $x$ and a query interval $[l, r]$
+	- The decision to explore the left subtree of $x$ is $l \leq x$
+	- The decision to explore the right subtree of $x$ is $r \geq x$ 
+	- We report the current node if $l \leq x \leq r$
+	- Doing this means we only visit the relevant parts of the tree; we do not traverse points that are not relevant to the interval bounds, and report those points that sit within the interval via the traversal bounded by $l$ and $r$
+- The cost of such a query is $O(log \ n + k)$
+	- $log \ n$ via the search paths to the two range boundaries with average length $log \ n$
+	- $k$ as the size of the output; all nodes inside the range are reported, thus yielding the overlap between $Q$ and $P$
+![](Pasted%20image%2020261220061141.png)
+
+### Central Interval Trees
+- For stabbing/overlap queries, there are a number of possible data structures one may wish to use
+- The classic data structure for a static collection of intervals $\mathcal{I}$ is the central interval tree
+- The central interval tree maintains the following structure:
+	![](Pasted%20image%2020261220063913.png)
+	Using the following collection:$$[1,4], [3,8], [6,11], [9,13]$$
+	We have:
+	![](Pasted%20image%2020261220064012.png)
+	- Each node contains the set of intervals that cross its center.
+	- The midpoints is the *median* of the midpoints of the intervals of the recursive call (see below).
+	- $by\_left$  denotes intervals sorted leftward, ascending, that are beneath this node, and cross the midpoint.
+		- E.g., $[3, 8], [6, 11]$
+	- $by\_right$ denotes intervals sorted rightward, descending, that are beneath this node, and cross the midpoint.
+		- E.g., $[6, 11], [3, 8]$
+	- The left and right subtrees $L$ and $R$ contain intervals entirely below and above the midpoint ($7$), respectively.
+#### Construction explanation
+![](Pasted%20image%2020261220064629.png)
+- Fairly elementary; derive the midpoint initialise a node, maintain a worklist of left and right intervals depending on comparison.
+- If the interval contains the center, then append to by_left and by_right as a tuple
+	- Sort by_left and by_right in ascending and descending order, respectively
+- Recurse to build the rest of the tree with the left and right worklists.
+
+
+#### Stabbing
+##### Example
+#### Overlap
 
