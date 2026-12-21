@@ -348,13 +348,59 @@ Benefit in insertion, loses on search, equal on min/max funnily enough w/augment
 	- The left and right subtrees $L$ and $R$ contain intervals entirely below and above the midpoint ($7$), respectively.
 #### Construction explanation
 ![](Pasted%20image%2020261220064629.png)
-- Fairly elementary; derive the midpoint initialise a node, maintain a worklist of left and right intervals depending on comparison.
+- Fairly elementary; derive the midpoint initialise a node, maintain a worklist of left and right intervals depending on comparison of the hi/lo of domain described by given interval $I$.
 - If the interval contains the center, then append to by_left and by_right as a tuple
 	- Sort by_left and by_right in ascending and descending order, respectively
 - Recurse to build the rest of the tree with the left and right worklists.
 
+#### Construction example
+![](Pasted%20image%2020261220232941.png)
+Take all of the interval midpoints with $n = 7$
+We have an odd number of intervals, thus the middling midpoint $6.5$ is the median of all the input intervals
+![](Pasted%20image%2020261220233132.png)
+There are two intervals containing $6.5$ in the center; they are appended to $by\_left$ and $by\_right$ and sorted, respectively.
+![](Pasted%20image%2020261220233239.png)
+$left\_intervals$ is denoted above, with $2.5$ as the midpoint, giving the following:
+![](Pasted%20image%2020261220233324.png)
+![](Pasted%20image%2020261220233402.png)
+We repeat this process; note that on the left subtree, using the input intervals $(1,2)$ and $(3, 6)$ they are further split, into left and right interval list/subtree, and do not form a chain.
 
 #### Stabbing
-##### Example
+- Given a point $p$ we seek to find which intervals $I_0, I_1, ... I_n$ that contain $p$
+- Given $8.5$ = $p$ and the tree above with the root center as $6.5$, we perform comparisons on the center.
+	- There are 3 possible cases:
+		1. $p = 6.5$
+		2. $p > 6.5$ 
+		3. $p < 6.5$ 
+- We know that $p > 6.5$; as such we examine $by\_right$ containing the intervals sorted by right endpoint, descending. 
+	- $(2,12)$ contains $8.5$
+- We then recurse into the right tree, and repeat (though of course this is a leaf node in this example)
 #### Overlap
+- Given an interval $Q = [l, r]$ we seek to find which intervals $I_0, I_1, ..., I_n$ that have some overlap with $Q$, $Q \cap I \in \mathcal{I} \neq \emptyset$ 
+- Thus they overlap where at least one point is shared. 
+- At each node, we compare the query interval $Q$ against the centre:
+	- There are 3 possible cases:
+		1. $Q \lt c$ 
+			Examine $by\_left$. Then recurse left.
+		2. $Q \gt c$
+			Examine $by\_right$. Then recurse right.
+		3. $c \in Q$ i.e., $l \leq c \leq r$
+			Every interval stored at this node crosses $c$, and $c$ is in the query interval, therefore every interval stored at this node must overlap the query interval. We return every interval stored at the node, recurse into the left subtree, and recurse into the right subtree, as we cannot eliminate any portion of the search space.
 
+
+### Complexity
+- **Stabbing/overlap** - $O(log \ n + k)$ 
+	- $n$ = number of intervals stored in the tree.
+	- $k$ = number of intervals that overlap the query interval, printing/accumulated.
+	- Naturally in the average case these operations are proportional to the tree height as they are constructed with the BST property in mind. 
+	- For a stabbing query, you visit only one child at each level, but with an overlap query, you may visit both children, but the amortised cost remains to be $O(log \ n)$ 
+	- *Output sensitive complexity* - the running time depends partially on how many results the query actually produces.
+- **Construction**
+	- At each recursive call we choose the median of the input interval midpoints, splitting them s.t. the left nor right subtree can receive more than approx. half of the intervals, bounding the height to $log_2 \ n$
+	- We have $O(n \ log \ n)$ sorting work for by_left and by_right, giving $O(n \ log^2 \ n)$ yeah i cba working this out by hand i trust it fr.
+- **Storage** $O(n)$ 
+	- Each interval is stored exactly twice (by_left, by_right).
+	- $2n$, but ignore the constant factor of course.
+
+
+NOTE: by_left and by_right is important, as we stop as soon as the query input e.g., a point, or an interval, becomes greater than the left endpoint, or less than the right endpoint, for by_left and by_right, respectively. 

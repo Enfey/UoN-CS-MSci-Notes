@@ -81,16 +81,70 @@
 	- Triangles and gaussians are convex, the shape below is not:
 		![](Pasted%20image%2020261111221136.png)
 
-### Motivation - Modelling uncerainty where it occurs
-
-### Fuzzification and Firing Strength - Challenges
-
-#### NSFLs - Standard Composition
+### Motivation - Modelling uncertainty where it occurs
+- By systematically modelling specific sources of uncertainty within appropriate parts of a fuzzy system we can achieve the following:
+	- More faithful real world modelling and performance (not computational perofmance, we mean real-world accuracy)
+	- Better system design, maintenance, and adaptability
+	- Better interpretability
+- There are three places that uncertainty may live in a fuzzy system:
+	- The antecedents
+	- The consequents
+	- The input
+- With SFLSs we have the first two via corresponding fuzzy sets (for Mamdani), yet we do not have the first, as the inputs are entirely crisp singletons that must be precisely known.
+- We ask then, why use NSFLSs?
+	- The only portion of the system we need modify is the fuzzification, as only the input is missing its representation of uncertainty
+		- This means we can avoid modifying unrelated parts of the system, which would otherwise harm the design
+	- Easy to adapt existing FLSs to use this.
+	- We can map this uncertainty directly to the antecedent fuzzy sets via some method to derive the membership of the non-singleton input, and this should map cleanly.
+		- If the firing strengths reflect the uncertainty of the input via the above, that uncertainty carries through the rules to the output, which is not the case for singleton input!
+### NSFLs Challenges
+#### Fuzzification
+- How do we systematically create input fuzzy sets which reflect input uncertainty?
+- The input set should explicitly be designed according to the information available about the uncertainty e.g., temperature readings are an epistemic crisp set and is convex, as we do not know which value actually occurred. 
+	![](Pasted%20image%2020261221012622.png)
+- For interval input, with one true value that is unknown, and the measurement of it is noisy, we'd like to know how to design an input fuzzy set around said value to denote the uncertainty of the reading itself.  I.e., the set is epistemic and non-crisp.
+- We typically fix the shape as a gaussian distribution on the *measured* value.
+- If we do not know the degree of noise, we estimate it from a sliding window of the most recent samples; if we do know the degree of noise, we set that as the standard deviation. 
+	- I.e., we estimate it either online, or it is known offline. 
+	- Gaussian is beneficial as it has this singular parameter, which is set a priori or offline as just mentioned; we may have other shapes, we can estimate performance offline and alter the derivation of non-singleton inputs given measurements according to system needs. 
+	- Though does assume that the noise is distributed normally, which may not always be the case.
+#### Composition
+- How do we faithfully map the input FS to the antecedent FS to generate firing strength?
+- **Sup min**
+	- Take the maximal membership (intersection) of the discretisation of the non-singleton input in the antecedent i.e., where they overlap
+		![](Pasted%20image%2020261221014529.png)
+	- Simple enough to calculate but must check every $x$ in the input and compute the intersection, then take the maximum of those.
+	- This gives us our firing strength. 
+	- However this is ignorant of the entire range of noise and assumes a 'happy' path of sorts, two inputs with different uncertainity would in fact give the same firing strength due to this.
+- **Subsethood**
+	- Uses the entirety of the overlap by taking the average of the intersection of each of the discretised points of the non-singleton input set with the antecedent.
+- **Similarity based.** and **Centroid based** - does what it says on the tin, not much to say here. 
 
 #### NSFLs - Inference alternatives
+- It should be noted that the choice of composition substantially affects how the input fuzzy set and the antecedent fuzzy sets interact.
+	![](Pasted%20image%2020261221015230.png)
+	If we vary the input uncertainty $X$ denotes via its s.d. and then compute the firing strength using the above methods, you can see how the firing strength changes depending on the method chosen
+	![](Pasted%20image%2020261221015411.png)
+	Subsethood naturally trends to lower strength as the distribution widens, whereas sup-min remains relatively the same as membership can never be dragged down as you only expand the shape of the set.
 
-##### Does the choice matter?
+##### Impact/Performance of alternative composition methods
+- The alternatives handle uncertainty better and often perform better in applications, as we are not discarding all of the noise in the fuzzy input set and just taking the intersecting maximal membership.
+	- The alternatives either use the whole overlap (centroid - computed over the set intersection), or the whole set (subsethood, similarity)
+	- This is the 'faithful' mapping we wish to achieve. 
+- This is regarded as 'free' performance, as we make gains only by merely changing an operator of the NSFLs inference. 
 
-##### Impact/Performance
+### Adaptive NSFLSs
+- Earlier results have assumed the noise level was known a priori and was used to set the standard distribution
+- In practice, the noise level often varies from the baseline; we do not know the level of uncertainity offline, and it may vary
+- So, we must determine, for an epistemic input fuzzy set, how to represent this degree of uncertainty, adapting to the online changes.
+- The idea of an adaptive NSFLS is to adopt noise estimation;
+	- We wish to determine the level of noise in the available sample of recent points in a time series
+	- We modify the gaussian input membership function to reflect uncertainty levels with respect to a time series, and a number of samples with inherent noise (i.e., s.d. and variance.)
+	- For a discrete time series $x_{(t)}$ and a sliding window over $N$ samples with respect to that series, the standard deviation $\sigma_G$ of the Gaussian input NS membership function can be parameterised by: $$\sigma_G = \sqrt{\frac{1}{N}\sum_{t}^{N}\frac{1}{2}\left(x_{(t)} - x_{(t-1)}\right)^{2}}$$
+	- With $x_{t} - x_{t-1}$ being the difference between neighbouring samples with respect to the time series; usually these are very close, so any difference is usually noise as the true values cancel out.
+	- We are left with noise, which has standard deviation, but we cannot average the raw differences in noise as this will also likely tend to zero.
+	- So we then square to get the variance; however this contains $2 \sigma^2$, so we must eliminate $2$ via $\frac{1}{{2}} \cdot 2 \sigma^2$  
+	- Then average for $N$ most recent samples to get the noise for that window.
+	- Then take the square root at the end to squash the variance into a single s.d. we can use.
 
-### Adaptive NSFLs
+#### Online noise estimation's relation to type 2
