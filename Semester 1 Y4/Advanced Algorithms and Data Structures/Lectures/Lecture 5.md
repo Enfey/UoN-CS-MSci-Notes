@@ -398,6 +398,7 @@ We repeat this process; note that on the left subtree, using the input intervals
 - **Construction**
 	- At each recursive call we choose the median of the input interval midpoints, splitting them s.t. the left nor right subtree can receive more than approx. half of the intervals, bounding the height to $log_2 \ n$
 	- We have $O(n \ log \ n)$ sorting work for by_left and by_right, giving $O(n \ log^2 \ n)$ yeah i cba working this out by hand i trust it fr.
+	- $O(n \ log^2 \ n)$
 - **Storage** $O(n)$ 
 	- Each interval is stored exactly twice (by_left, by_right).
 	- $2n$, but ignore the constant factor of course.

@@ -148,3 +148,13 @@
 	- Then take the square root at the end to squash the variance into a single s.d. we can use.
 
 #### Online noise estimation's relation to type 2
+- At each time step $t$, a sliding window of size $N$ over recent samples gives one noise estimate via the altered membership function where the spread around the center measurement is determined via $\sigma_G$ 
+- The estimate above is then the standard deviation parameter of the traditional Gaussian membership function, yielding a type-1 Gaussian input set with respect to $c$ and $\sigma_G$, effectively capturing how noisy the input is with regard to recent measurements.
+- However, the estimate itself varies strongly from step to step and over time; a type-1 set squashes this information and gives one average that do not vary, with exact precision
+- An interval type-2 set replaces the the single membership function with a band between a lower and upper membership function (the footprint of uncertainity), representing the doubt about the noise estimate
+- To construct this:
+	- Window over the recent noisy data
+	- Estimate and store the noise level as before
+	- Build the type-1 Gaussian
+	- Take a second window, over the stored estimates, and measure their differences, and use that to construct the upper and lower membership functions
+- With this, the online estimations become the input to the IT2 construction. 
