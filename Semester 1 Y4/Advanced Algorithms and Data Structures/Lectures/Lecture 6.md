@@ -228,12 +228,45 @@ $L$ = visited order.
 	- $E_T$ denotes the edges chosen for the tree i.e., $E'$
 	- $S$ denotes the vertices already in the tree
 	- $Q$ is a priority queue of candidate edges, with minExtract() always removing the one with the smallest weight. 
+- Select arbitrary vertex, add all edges to pqueue, then select cheapest (add to $E_T$ and visited), then add neighbours and repeat, until all vertices visited. 
 
 ##### Correctness
-
+- Note that we assume that $G$ is **connected**
+- We want to determine that the graph generated via Prim's is always a minimum spanning tree.
+	- **Tree:**
+		- There is no cycles introduced by the algorithm
+		- If $v \in S$ i.e., been seen already, then if $(u, v)$ is being considered it is not added to $E_T$; there is only one way to reach a new vertex (which also guarantees connectivity.)
+	- **Spanning:**
+		- All vertices are added, as we iterate while $S \neq V$, with nodes being added when they are not already in $S$.
+	- **Minimum:**
+		- The minimum possible weight is added at each step.
+		- These locally optimal decisions turn out to be globally optimal.
+		- This is guaranteed via the cut property: at step $k$ take the cut $(S, V \backslash S)$ where $S$ is the set of seen vertices at $k$.
+		- Prim's picks the lightest edge crossing that cut; the cut property states that for any cut (the above split of a connected, weighted graph's vertices into 2 non-empty sets), at least one lightest edge crossing the cut belongs to *some* MST, and if it is uniquely cheap, then it **must** be in **every** MST.
+	- As stated via that property(implicitly) there are often multiple valid MSTs for a given $G$.
+ 
 ##### Greediness
+- Prim's algorithm is an example of a **greedy** algorithm, taking the locally optimal choice i.e., the minimum edge in the priority queue, at each step.
+- Greedy algorithms are a heuristic which are optimal under certain conditions
+- They are not always optimal
+- This algorithm is globally optimal despite making locally optimal choices. 
+	- Problems with greedy solutions that achieve the global optimum are known as **greedy-friendly**
+	- This is the case for the MST problem.
 
 ##### Complexity
+![](Pasted%20image%2020261222193159.png)
+- Each vertex is expanded at most once, expansion means adding it to $S$
+- We insert $|E|$ edges to $Q$; we get at most $2|E|$ inserts (bidirectional graph, and the fact we do not skip neighbours of $v$ already present in $S$ (but naturally these edges will not be considered for $E_T$ as their destination is already present in $S$). 
+- Thus, the main loop has $O(|E|)$ times, as each pass extracts one edge from $Q$ which has at worst $2|E|$ edges, we naturally cannot take out more than went in so this is our upper bound. 
+- The total complexity:
+	- $O(|E|)$ insertions on a priority queue, assuming heap insert gives $O(log \ |E|)$ 
+	- $O(|E|)$ extractions on a priority queue, assuming heap extract gives $O(log \ \vert E \vert)$ 
+	- The total complexity is then $O(\vert  E \vert \ log  \ \vert E \vert)$ 
+		- We have $2 \ log \ \vert E \vert$ for inserting and extracting any edge, $\vert E \vert$ times. 
+
+
+### Shortest Path Problems
+- 
 
 
 
