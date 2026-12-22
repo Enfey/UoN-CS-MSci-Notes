@@ -18,5 +18,223 @@
 ### Types/Properties of Graphs
 
 #### Edges and Degrees
+- The **head** of an edge $(x, y)$ is $x$ 
+- The **tail** of an edge $(x, y)$ is $y$
+- The **degree** of a node $n$ is the number of edges **incident** to it i.e., all edges
+- The **in-degree** counts only the inward edges
+- The **out-degree** counts only the outward edges
 
 #### Paths, Walks, and Cycles
+![](Pasted%20image%2020261221203810.png)
+- A **walk** is a sequence of connected edges (the **tail** of an edge is identical to the **head** of the next edge in the sequence):
+	$W = ((a, b), (b, c), (c, d), (d, b))$ 
+- A **path** is a **walk** where vertices(more accurately, edges) are visited/used **only once**
+	$P = ((a, b), (b, c), (c, d), (d, e))$ 
+- A **cycle** is a **path** (technically not; the start and end vertices are the same) that starts and ends at the same vertex:
+	$C = ((b, c), (c, d), (d, b))$
+- Walks, paths, and cycles can be defined implicitly by their vertices e.g., $C = b, c, d$ would describe the cycle denoted above more densely.
+
+#### Directed/Undirected
+- In a **directed graph** (digraph), edges are ordered pairs $(a, b)$
+- In an **undirected graph**, edges are unordered pairs $\{a, b\}$
+![](Pasted%20image%2020261221204351.png)
+We merely drop the arrowheads of the digraph, this is called an **underlying undirected graph**
+#### Connected/Disconnected
+- In a **connected graph** there is a path between every pair of vertices.
+	- A connected graph must have at least $|E| ≥ |V| − 1$ (Trees: $|E| = |V| − 1)$
+		![](Pasted%20image%2020261221204709.png)
+		This property does not guarantee the graph is connected, as it says nothing about where those edges are placed.
+		This graph requires at least $5$ edges (undirected) to achieve connection
+	- A Tree is a connected acyclic graph.
+- A **digraph** is is **strongly connected** if there is a path from each vertex to every other vertex, or weakly connected otherwise (if the edge directions are all the same way, usually strongly connected).
+- A graph is **disconnected** if there is no path between any pair of vertices, such that any other vertex can be reached from an arbitrary vertex.
+#### Weights
+- An **weighted** graph attaches a numeric value to each edge or vertex, denoted $G = (V, E, w)$ 
+- Edge weights, $w : E \to \mathbb{R}$, which typically denotes the **cost** of crossing that particular edge or it can represent something you wish to maximise such as bandwidth. 
+	![](Pasted%20image%2020261221213225.png)
+- Vertex weights, $w : V \to \mathbb{R}$, denotes the cost of visiting that particular vertex.
+	![](Pasted%20image%2020261221213233.png)
+- An **unweighted** graph is one where every edge has weight $1$ 
+- A weight of $\infty$ typically denotes no edge ($0$ is still a valid edge; this only works for minimisation, do opposite $-\infty$ for maximisation problems)
+
+#### Loops and Multiple edges
+- A **loop** (or self-loop) is an edge from a vertex to itself, like $(a, a)$ below
+	![](Pasted%20image%2020261221213501.png)
+	A loop adds $2$ to that vertex's degree.
+	In a directed graph this is $1$ to the in-degree and $1$ to the out-degree.
+- Multiple edge graphs, commonly referred to as **multigraphs** contain **parallel** edges, two or mode edges between the same pair of vertices, in the same direction.
+	- For a digraph this means repeating an instance of an ordered pair
+	- In the example above this is $(b,d), (b,d)$ 
+- We typically assume that graphs are **simple**. A graph that is simple has **no loops** and is **not a multigraph**
+	![](Pasted%20image%2020261221213844.png)
+
+#### Cyclic/Acyclic & DAGs
+- A **cycle** is a **path** (a **walk** that visits vertices once via one edge) that starts and ends at the same node. 
+- A graph is **cyclic** if it contains a cycle.
+	![](Pasted%20image%2020261221214012.png)
+	
+- A graph is **acyclic** if it contains no such cycle. 
+	![](Pasted%20image%2020261221214121.png)
+	To be cyclical we would need to invert the direction of $(a, e)$
+- **Directed Acyclic Graphs** are common; **Undirected Acyclic Graphs** are much much stricter and not so common. 
+	- Every DAG has at least one vertex with in-degree 0 and one with out-degree 0 such that the direction is not uniform so a cycle is not just a complete path. 
+	- This is the minimal condition. 
+	- In the above graph this is met by $a$ and $e$, respectively
+- A **Topological Order** orders $V$ such that for every directed edge $(u, v) \in E$, u comes before $v$ in the ordering, and this property is extended across the whole list
+	- Such an ordering will always appear on DAGs in $O(\vert V \vert + \vert E \vert)$ time (Kahn's algorithm)
+	- A cycle makes such an ordering impossible, as the edge where you loop back to the starting vertex requires an ordering that is inherently impossible e.g.,
+		![](Pasted%20image%2020261221220124.png)
+		Says $b, c, d, b$, $b$ would have already appeared in the topological ordering and therefore cannot appear after $d$
+	- Thus an algorithm which gives you a topological ordering can be used to detect cycles too.
+
+#### Dense/Sparse
+- A **dense** graph has a number of edges close to the maximum possible for its vertices $|E| = O(|V|^2 )$ 
+	- Each of the $|V|$ vertices can point to $|V|-1$ others, thus **Max Edges** = $|V| \times (|V| - 1) = |V|^2 - |V|$ for a directed simple graph, and $\frac{|V| \times (|V| - 1)}{2}$ for an undirected graph with $\vert V \vert$ vertices (counted twice, yet have no direction, so must halve).
+		![](Pasted%20image%2020261221220702.png)
+- A **sparse** graph has far fewer edges; $\vert E \vert = O(\vert V \vert)$ 
+- Graphs must sit between two possible extremes: $\vert E \vert = Max\_Edges$ or $\vert E \vert = 0$ 
+
+##### Quantitative Measure of Density
+- Given $G = (V, E)$, we can measure the density quantitatively as: $$ρ_G = \frac{|E|}{|E\_max|}$$
+	That is, the **portion of present edges out of possible edges that with respect to $G$**
+- Compute the relevant terms $E\_max$ with respect to whether the graph is directed or undirected (merely halve.)
+- A **family** $G_n$ is a sequence of graphs that follow the same pattern/structure, with $n$ declaring how large each one is (typically in terms of vertices).
+- For such families, it can be helpful to consider the limit $\rho = \lim_{n \to \infty} \rho_{G_n}$
+- For graph families, we have these definitions: 
+	- $ρ = 0 → G_{n}$ is sparse
+	- $ρ = c > 0 → G_{n}$ is dense
+	- These only apply to graph families, as $n$ tends toward infinity. Using such definitions for arbitrary graphs without this limit would almost always yield dense as the result; there is no universal numerical threshold.
+- Note that $\vert E \vert$ grows however the family pattern declares it grows; it does not stay fixed.
+- The sparsity of a graph can influence algorithm choices - see later.
+
+
+###### Example - Square Grid Graph Family
+- Consider the square grid graph family $L_{n, n}$
+- We have:
+	- $|V| = n^2$
+	- $\vert E_{max} \vert =  n^2 \times (n^2 - 1)$ 
+	- $\vert E \vert = 2n^2 - 2n$ 
+		- The reason for this is we have a total for a 3x3 for example, 2 x 3 x 2: 2 x (rows) x (lines per row), with the first two extending for column edges.
+		- So we get $2 \times n \times (n-1)$, giving the above.
+- ![](Pasted%20image%2020261222010612.png)
+	- Density is the current edges divided by $E\_max$ 
+		![](Pasted%20image%2020261222010944.png)
+		makes sense.
+	![](Pasted%20image%2020261222011011.png)
+
+### Graph Implementation
+- There are several ways of **representing** graphs as data structures
+- We will observe two simple ones here:
+	- **Adjacency list**
+	- **Adjacency matrix**
+- Some common operations include:
+	- **Add/remove edge** $(u,v)$
+	- **Add/remove vertex** $u$
+	- Testing **adjacency** between $u$ and $v$ 
+	- Listing neighbours of $u$ i.e., enumerating its degree
+#### Adjacency List
+- For each vertex $u \in V$, maintain a set $S_u$ where $S_{u} = \{v \in V \ \vert \ (u, v) \in E\}$ 
+	![](Pasted%20image%2020261222011656.png)
+	The choice of set means no duplicates on insertion with no imposition on ordering. Testing adjacency merely becomes set membership, and is thus $O(1)$ on average.
+- **Add/remove edge** $(v, u)$: add/remove $S_v[u]$ 
+- **Add vertex** $u$: add $S_u \to \emptyset$ to the list of sets.
+	- Iterate for all vertices.
+- **Remove vertex** $u$: $\forall w \in V$, remove $S_w[u]$, then remove $S_u$ 
+	- Expensive, moreso if the graph is undirected.
+- Testing adjacency between $u$ and $v$: $S_u[v]$ 
+- Listing neighbours of $u$: enumerate $S_u$ 
+- For weighted graphs, we use a dictionary for each vertex $u$ s.t. the value stored alongside the key $v$ denotes the edge for that direction. 
+	- Undirected = edge appears twice with the same weight in both dictionaries.
+
+#### Adjacency Matrix
+- A $|V| × |V|$ matrix $M$ with $M_{u, v} = 1$ iff $(u, v) \in E$ 
+	![](Pasted%20image%2020261222013124.png)
+- **Add/remove edge** $(u, v)$: set $M_{u, v} = 1/0$ (cheap, constant!)
+- **Add/remove vertex** $u$: change rows/columns in $M$, the table has to change size by either removing or adding a row and column for $u$.
+	- This usually involves construction of a new table, and copying everything across
+	- There are alternatives, e.g., lazy deletion, tidied up later to amortise the cost e.g., just mark it with a tombstone and skip, with some wasted space
+		- If you don't anticipate a lot of deletions this is often cheaper
+- **Testing adjacency** between $u$ and $v$: $M_{u,v}$ 
+- Listing neighbours of $u$: enumerate $M_{u}$ and filter for $1$ (or not $\infty$ for weighted graph)
+- For weighted graphs we use weights as entries instead of $0$ and $1$
+
+#### Data representation choice
+- The space complexity of a graph is entirely dependent on its representation
+- For the two above:
+	- **Adjacency list**: needs $Θ(|V| + |E|)$ space 
+	- **Adjacency matrix**: needs $Θ(|V|^2)$
+- It is then, fairly obvious, which representations suit sparse graphs better.
+- As a rule of thumb:
+	- **Sparse** $(|E| ≪ |Emax|)$ or **dynamic graphs** (frequently updated), we use **adjacency list**
+		- For a sparse graph using a matrix would be wasted storage, $M_{u,v}$ is much more likely to contain no useful information i.e., be mostly $0s$, and listing neighbours reads through all those zeroes, and then discards them
+		- For a dynamic graph adding a vertex just means adding an empty set, whereas this requires new matrix construction taking time proportional to $|V|^2$.
+	- **Dense** $((|E| ≈ |Emax|))$ and **static** graphs (remain the same but just need to query the representation), we use an **adjacency matrix**
+		- If the graph is never altered, the weaknesses of adding and removing vertices never come up.
+		- Most cells are 1s, and so little space is wasted. 
+
+
+### Graph Traversal
+- Graph traversal is simply the **enumeration of all nodes in a graph** $G$
+- Ideally, we want $O(|V|)$, in that our upper bound means we wish to visit each vertex roughly no more once.
+- There are many versions of graph enumeration ones; we look at the most well known ones:
+	- **Depth-First Search**
+		- We visit child vertices before visiting sibiling vertices
+	- **Breadth-First Search**
+		- We visit sibling vertices before visiting child vertices
+- It is easy to imagine such a traversal on an undirected connected acyclic graph, i.e., trees.
+- The sequence in which nodes can be traversed is generally not unique, in that we can start at many arbitrary nodes and get some valid enumeration. 
+- We assume $G$ is connected, and if not, then the traversal is performed independently on each connected component
+	- Otherwise we would not be able to enumerate all nodes!
+![](Pasted%20image%2020261222021946.png)
+THIS IMAGE WILL BE VERY HELPFUL!
+#### DFS vs BFS
+![](Pasted%20image%2020261222021959.png)
+$S$ = seen
+$L$ = visited order.
+- The choice of stack ensures the newest added vertices from $w$ take precedence, such that in a connected graph this explores a sequence of edges to a leaf, or the entire graph, from the first neighbour, as above.
+
+#### BFS
+![](Pasted%20image%2020261222022126.png)
+- The only difference is the use of a queue, which means the newly added neighbours of $v$ are to be explored FIFO s.t. we recurse back to prior neighbours after doing 1 lookahead as they were first in? if that makes sense to future me that would be fantastic.
+- This results in a 'wildfire' like traversal. 
+
+
+#### Comparison of BFS and DFS properties
+- DFS is often space-efficient for many common graphs
+- Take trees for example with arity = $2$, level 20 has around a million nodes $2^{20}$ which must all be queued by BFS
+	![](Pasted%20image%2020261222023217.png)
+	Whereas DFS only holds the leftover siblings of nodes along its current route before it reaches leaves and recurses back to them which will generally be bound to $h$ for a tree.
+- DFS is useful in backtracking applications e.g., solving puzzles (which amounts to trying a choice, following it through, reverting back to last choice if fails, the precise order DFS works with
+- DFS follows one route at a time through the graph presuming it is connected, and such a repeated node along the path signifies a cycle (just need either direct modification to the algorithm), or some auxiliary modification outside of it to detect said cycle e.g., hash collision or adding to set.
+- BFS is useful in **shortest path problems**
+- BFS is suited for "infinite graphs"/exploring local neighbourhoods in very large graphs; DFS may follow one route forever with no conclusion to its recursion, whereas BFS explores outward evenly due to its queue and so will find targets nearby. 
+- **Complexity**:
+	- Time complexity: $O(|V| + |E|)$ since each node and each edge visited exactly once $(O(|V| + |E|) = O(|E|)$ if $G$ connected) 
+	- Space complexity: $O(|V|)$ (maximum stack/queue size)
+
+
+### Minimum Spanning Tree
+- A **Minimum Spanning Tree** of a **connected undirected graph** $G = (V, E, w)$ is a subgraph $T = (V, E', w)$ of $G$ such that:
+	- $T$ is **connected** and **acyclic** (it is a **tree**)
+	- $E' \subseteq E$ and has all the same vertices (it *spans* $G$)
+	- The **sum** of weights $\Sigma_{e \in E'} w(e)$ is **minimal**
+	![](Pasted%20image%2020261222025638.png)
+	The RHS is connected, and is acyclic, and minimises the weights, and does not introduce any new edges, maintaining the same vertices, therefore it is the minimum spanning tree of this graph $G$.
+#### Prim's Algorithm
+- Finds the **minimum spanning tree** - the cheapest set of edges that connect every vertex with no cycles. 
+- The idea is to start at an arbitrary vertex and grow a tree, adding the cheapest edge that leads from the tree to a vertex not yet in it, and stopping when every vertex is in.
+	![](Pasted%20image%2020261222032420.png)
+	- Accept $V, E, w$ 
+	- $E_T$ denotes the edges chosen for the tree i.e., $E'$
+	- $S$ denotes the vertices already in the tree
+	- $Q$ is a priority queue of candidate edges, with minExtract() always removing the one with the smallest weight. 
+
+##### Correctness
+
+##### Greediness
+
+##### Complexity
+
+
+
+
