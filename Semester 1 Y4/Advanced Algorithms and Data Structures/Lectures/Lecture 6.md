@@ -266,7 +266,143 @@ $L$ = visited order.
 
 
 ### Shortest Path Problems
-- 
+- Find the **path** given some starting information and an objective, such that the sum of the weights of the edges of the path is the minimum.
+- There are three common instantiations of said problems:
+	- **Single-Pair Shortest Paths** (SPSP)
+		- Give vertices $s$ and $d$, find the shortest paths from $s$ to $d$
+	- **Single-Source Shortest Paths** (SSSP)
+		- Given vertex $s$, find shortest paths from $s$ to all other vertices. 
+	- **All-Pairs Shortest Paths** (APSP)
+		- Find the shortest path between **all** pairs of vertices.
+- There is no SPSP algorithm that is more efficient than SSSP, so we cover the more general form here.
+#### Single-Pair Shortest Paths (SSSP) - BFS (unweighted graphs)
+- With no weights, the shortest simply means the fewest edges; we minimise the number of edges traversed rather than the weights.
+- We maintain an array $d$ of distances with respect to $s$
+	- $d[s] = 0, \infty$ otherwise
+	- When we traverse from a given vertex $v$ to another vertex $w$ along an edge, $d[w] = d[v] + 1$ 
+- Otherwise BFS remains the same; we maintain a queue of nodes and expand neighbours and evaluate them with respect to the queue order, and assign $d$ in the inner loop, providing that the vertex $w$ has not already been seen:
+	![](Pasted%20image%2020261222221907.png)
+- The progression is like so:
+	![](Pasted%20image%2020261222221939.png)
+	![](Pasted%20image%2020261222221942.png)
+	![](Pasted%20image%2020261222221945.png)
+	![](Pasted%20image%2020261222221948.png)
+- To determine the distance from $s$ to $v$ is then simply $d[v]$ 
+- This is correct as we explore neighbouring vertices in increasing order of distance from the starting vertex with no need to regard weights.
+
+#### Shortest Path in **Weighted** Graphs
+- For weighted graphs, we will see three algorithms:
+	- **Bellman-Ford**
+		- Single-Source Shortest Path algorithm
+		- Supports Negative Weights
+		- Iterative
+		- Has complexity $O(|V||E|)$
+	- **Dijkstra**
+		- Single-Source Shortest Path algorithm
+		- Does **not** support negative weights
+		- Greedy algorithm
+		- $O(|E| log |V|)$ 
+	- **Floyd-Warshall**
+		- All points shortest path algorithm
+		- Supports negative weights
+		- DP
+		- $O(|V|^3)$
+- BFS will not work for weighted graphs:
+	- The reason for this is that BFS assumes the shortest path is the one with the least edges; the queue mandates the next expanded vertex is proportional to the amount of edges covered thus far, and so vertex expansion has nothing to do with the how cheap the vertex was to reach
+	- $d$ would also need to change to hold the total weight to reach a given vertex $v$
+	- Thus you need to change the ordering, which effectively gives you dijkstra's
+	- OR
+	- You need to treat no vertex as finished, and keep improving over repeated passes as you discover alternatives.
+		- This is the idea behind bellman-ford.
+- None of these algorithms work for graphs that contain negative cycles
+	- Those are, cycles whose weights sum to less than 0
+	- Repeated traversal of such a cycle keeps lowering the weight of that path, meaning that there is no 'shortest'
+	- This is a signal of a poorly designed graph, rather than a shortcoming of the algorithm itself. 
+- All three make use of progressively updating distances via **relaxation**
+
+#### Relaxation
+- For shortest path:
+	- Let $w_{u,v}$ weight of an edge $(u, v)$ shorthand for $(w(u, v))$, if there is no edge then $w_{u, v} = \infty$ 
+	- We keep an *estimate* (current best) $dist_v$ of the minimum length of a path from source $s$ to vertex $v$ 
+- **Relaxation**: We consider a new edge $(u, v)$; if $dist_u + w_{u, v} < dist_v$ then update $dist_v \leftarrow dist_{u}  + w_{u,v}$
+	- I.e., does taking this new edge along $u, v$ decrease our current best known $dist_v$ ? if so, update and set this new path to our best known estimate. 
+	![](Pasted%20image%2020261222232058.png)
+	![](Pasted%20image%2020261222232102.png)
+
+#### Bellman-Ford Algorithm
+- The core principle is to relax **all edges** $\vert V \vert - 1$ times.
+	- The reason for this is that the worst case is that the longest possible path through the graph from $s$, with no cycle, can have $\vert V \vert - 1$ edges, imagine a straight line of connected vertices, but the edges are ordered poorly.
+		![](Pasted%20image%2020261222234116.png)
+- We set $dist[s] = 0$ and every other edge to $\infty$
+- The core loop is as follows: $$\begin{aligned}
+&\textbf{for } i = 1, \ldots, \vert V \vert - 1 \textbf{ do} \\
+&\quad \textbf{for all } (u, v) \in E \textbf{ do} \\
+&\quad\quad dist_{v} = \min(dist_{v},\ dist_{u} + w(u, v))
+\end{aligned} $$
+- Then yield dist.
+- Gives $O(|V||E|)$
+- It is easy to follow and see how this works, but an actual example would depend on the ordering of $u,v$ and how that is stored, rather than encountering the edges/trying them in any particular order. 
+- Typical use is for SSSP with negative edges, as nothing is reliant on the whether the weights are positive or not, and this solution is exhaustive rather than stopping early. 
+	- Because the solution is exhaustive, detection of *negative* cycles as mentioned before is done by adding an extra pass after the core loop
+	- IF ANY distance still drops, then we have a negative cycle in the graph.
+#### Dijkstra's
+- Maintain a priority queue $Q$ of vertices $V$ whose distance $d$ from $s$ has **not yet fully been computed.**
+- Initialise the distance: $dist_i = \infty$ for all $i$, except $dist_s = 0$ 
+- Initialise the queue: $Q = V$ 
+- Repeat while $Q \neq \emptyset$:
+	- Extract from $Q$ the vertex $i$ with minimal $dist_i$ 
+	- **Relax** the distances of *all* remaining elements of $Q$ using $i$ (and only $i$)
+	![](Pasted%20image%2020261223000516.png)
+	![](Pasted%20image%2020261223003816.png)
+	- Note decreaseKey following an update to the distance from the relaxation
+	- When a vertex $v$ is extracted from $Q$, its distance is already the true shortest; it already has the smallest distance of everything left in $Q$, yeah idk it works fr!
+		- Picture fire spreading...wisely...
+- $O((|V| + |E|) log |V|)$ 
+	- Each vertex is inserted once to $Q$, so there are $|V|$ insertions
+	- Each vertexx is extracted once to exhaust $Q$, so there are $|V|$ extractions
+	- When a vertex is extracted, you call decreaseKey on each of its neighbours giving $O(|E|)$
+	- Every operation here costs $log |V|$
+	- Total: $(|V| + |V| + |E|) × log |V|$ = $O((|V| + |E|) log |V|)$
+
+#### Floyd-Warshall
+- Computes the shortest distance between **every pair** of vertices, such that the answer is a matrix of $dist_{i, j}$ denoting the shortest distance from $i$ to $j$
+- The core principle for the path $v_0 \to v_1 \to \dots \to v_{m-1} \to v_{m}$, the intermediate vertices are $\{v_1, ..., v_{m-1}\}$ 
+- We begin by permitting none, such that only direct edges count. 
+- Then we allow vertex $0$ as a stop, then $1$, then $2$ and so on until all are allowed
+- The set $V_k$ is the set of vertices that denotes the permitted vertices thus far.
+	- When vertex $k$ becomes permitted, there are two options for each pair $i$, $j$
+		1. Don't use $k$: the distance remains as $dist_{i, j}$ 
+		2. Use $k$: go from $i$ to $k$, then from $k$ to $j$, costing $dist_{i, k} + dist_{k, j}$ 
+	- We naturally seek to minimise this
+	- This is of course relaxation, however we consider multiple edges by including the edge to $k$, starting from $i$
+
+##### In depth
+- For every $k$, we compute the minimum distances $dist^{(k)}_{i, j}$ of a path from $i$ to $j$ that use only elements of $V_k$ as intermediate vertices. 
+- $dist^{(0)}_{i,j} = w_{i, j}$ if there is an edge and is $\infty$ otherwise.
+- A minimum path from $i$ to $j$ that only uses intermediate vertices from $V_{k+1}$ either goes through $k$, or it does not. 
+	- If it doesn't go through $k$, then it only uses $V_k$ and $dist^{(k+1)}_{i, j} = dist^{(k)}_{i, j}$ - no change.
+	- If it goes through $k$ then it is made of a path from $i$ to $k$ and a path from $k$ to $j$, with $dist^{(k+1)}_{i, j} = dist^{(k)}_{i, k} + dist^{(k)}_{k, j}$ 
+- And so $dist^{(k+1)}_{i, j} = min(dist^{(k)}_{i, j}, dist^{(k)}_{i, k} + dist^{(k)}_{k, j})$ 
+- We construct, via these equations, a sequence of matrices for each $k$ with $k = 0...n$ and return the $n$th iteration of this matrix. 
+	The distances by this point may already include earlier stops and have the minimum accumulated, and have considered every possible intermediate vertex.
+
+##### Complexity
+![](Pasted%20image%2020261223025540.png)
+- $\vert V \vert$ intermediate vertices possible, and then we must consider those vertices in the context of all pairs, which gives $\vert V \vert^2$
+- Given the obvious loop above, we have $O(\vert V \vert^3)$
+
+
+#### Bi-Directional Search for Single-Pair Shortest Path
+- The common application of Dijkstra is to use **bi-directional search**
+- The core idea is to run two Dijkstra searches simultaneously
+	- Execute a forward search from source $s$ 
+	- Execute a backward search from source $d$ 
+	- Terminate when the frontiers meet.
+- Future me please make sure that you fucking read this is SPSP and not SSSP and sit here for 30 mins confused for no reason. 
+- For a roughly uniform branching factor $b$ and a shortest path depth $d$ from $s$ to $d$, have roughly $b^d$ steps taken with standard dijkstra.
+- This bi-directional approach for SPSP gives $2b^{d/2}$ as each only goes $d/2$ steps deep.
+	- Thus gives massive saving in practice for certain graphs, with same complexity, and less steps taken overall (loosely $n → √ n$ )
+
 
 
 
